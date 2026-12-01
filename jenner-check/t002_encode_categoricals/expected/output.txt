@@ -1,0 +1,14 @@
+                                                   The Jenner System               18:44 Tuesday, December 1, 2026     1
+
+                                                   The FREQ Procedure
+
+Number of Variable Levels
+
+                                    Missing   Nonmissing
+Variable                 Levels      Levels       Levels
+--------------------------------------------------------
+married                       2           0            2
+house_ownership               3           0            3
+car_ownership                 2           0            2
+profession                    8           1            7
+

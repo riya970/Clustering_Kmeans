@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-01T18:44:23.611624Z",
+  "_captured_run_id": "r_3f0f5ad44f8b466085606c63ba0e692c",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: DATA WORK.BINARY_ENCODED_DATA",
+    "The data set WORK.BINARY_ENCODED_DATA has 30 observations and 10 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

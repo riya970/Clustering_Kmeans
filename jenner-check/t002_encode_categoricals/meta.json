@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_encode_categoricals",
+  "source_file": "Loan_KMeans.sas",
+  "source_blob_sha": "82d01cc686f7f2a8042e39ce05fa685f3b5a88d6",
+  "source_commit": "7be79e21631676eeb324dd599723268bf50c1e34",
+  "notes": "Lines 12-133 of Loan_KMeans.sas through %calling_binary() (cat_data, PROC FREQ NLEVELS, binary encoding macro) on a 31-row inline sample; proc import replaced by an inline data step in autoexec.sas."
+}

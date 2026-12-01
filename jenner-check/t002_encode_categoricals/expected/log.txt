@@ -1,0 +1,263 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* stand-in for the proc import of raw_data.csv: a small inline sample with the same columns */
+5          data train_data;
+6          	infile datalines;
+7          	input id income age experience married :$8. house_ownership :$14. car_ownership :$3. profession :$10. city :$8. state :$8. current_job_yrs current_house_yrs risk_flag;
+8          	rename age=Age experience=Experience current_job_yrs=Current_Job_yrs current_house_yrs=Current_House_yrs;
+9          	if id=5 then profession="";
+10         	datalines;
+42         ;
+43         run;
+NOTE: DATA WORK.TRAIN_DATA
+
+NOTE: Processing inline DATALINES (31 lines)
+
+NOTE: The data set WORK.TRAIN_DATA has 31 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+44
+45         /* Checking and Removing the duplicates */
+46
+47         proc sort data=train_data nodupkey;
+48         by id;
+49         run;
+NOTE: PROC SORT data=WORK.TRAIN_DATA
+
+NOTE: There were 31 observations read from the data set WORK.TRAIN_DATA.
+NOTE: 1 observations with duplicate key values were deleted.
+NOTE: The data set WORK.TRAIN_DATA has 30 observations and 13 variables.
+NOTE: PROC SORT statement used.
+50
+51         /***********************************************
+52                2.1 Data Merge = Internal + Bureau
+53         ***********************************************/
+54
+55         /* proc sql; */
+56         /* create table table_1 as */
+57         /* select * from train_data */
+58         /* where id<=84000; */
+59         /* quit; */
+60         /*  */
+61         /* proc sql; */
+62         /* create table table_2 as */
+63         /* select * from train_data */
+64         /* where id>84000 and id<=168000; */
+65         /* quit; */
+66         /*  */
+67         /* proc sql; */
+68         /* create table table_3 as */
+69         /* select * from train_data */
+70         /* where id>168000 and id<=252000; */
+71         /* quit; */
+72
+73         /************************************************************************************************************
+74         2.2 Deleting insignificant records & variables i.e. variables such as IDs, rows with a high % of null values
+75         ************************************************************************************************************/
+76
+77         data train_data_2;
+78         	set train_data;
+79         	drop id city state;
+80         run;
+NOTE: DATA WORK.TRAIN_DATA_2
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA.
+NOTE: The data set WORK.TRAIN_DATA_2 has 30 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+81
+82         proc contents data=train_data_2 out=cols noprint;
+83         run;
+NOTE: PROC CONTENTS data=WORK.TRAIN_DATA_2
+
+NOTE: The data set WORK.COLS has 10 observations and 41 variables.
+84
+85         data _null_;
+86         	set cols nobs=total;
+87         	call symputx('totvar', total);
+88         run;
+NOTE: DATA _null_
+
+
+NOTE: There were 10 observations read from the data set WORK.COLS.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+89
+90         data train_data_2;
+91         	set train_data_2;
+92         	miss_count=cmiss(of _all_)-1;
+93         run;
+NOTE: DATA WORK.TRAIN_DATA_2
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA_2.
+NOTE: The data set WORK.TRAIN_DATA_2 has 30 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+94
+95         data train_data_2;
+96         	set train_data_2;
+97         	if miss_count>round(&totvar/2) then delete;
+98         run;
+NOTE: DATA WORK.TRAIN_DATA_2
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA_2.
+NOTE: The data set WORK.TRAIN_DATA_2 has 30 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+99
+100        data train_data_2;
+101        	set train_data_2;
+102        	drop miss_count;
+103        run;
+NOTE: DATA WORK.TRAIN_DATA_2
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA_2.
+NOTE: The data set WORK.TRAIN_DATA_2 has 30 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+104
+105        /*********************************************
+106        	 3.1 Encoding Categorical Variables
+107        **********************************************/
+108
+109        /* Creating separate dataset for categorical variables */
+110
+111        data cat_data(drop =_numeric_);
+112        	set train_data_2;
+113        run;
+NOTE: DATA WORK.CAT_DATA
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA_2.
+NOTE: The data set WORK.CAT_DATA has 30 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+114
+115        /* Checking number of unique values in each categorical variable */
+116
+117        ods output nlevels=nunique_var;
+NOTE: ODS OUTPUT: NLEVELS -> WORK.NUNIQUE_VAR
+118        proc freq data=cat_data nlevels;
+119        	tables _all_/noprint;
+120        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+121
+122        data nunique_var(drop=nmisslevels nlevels);
+123        	set nunique_var;
+124        run;
+NOTE: DATA WORK.NUNIQUE_VAR
+
+
+NOTE: There were 4 observations read from the data set WORK.NUNIQUE_VAR.
+NOTE: The data set WORK.NUNIQUE_VAR has 4 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+125
+126        /* Extracting binary categorical variables */
+127
+128        data binary_var;
+129        	set nunique_var;
+130        	if nnonmisslevels>2 then delete;
+131        run;
+NOTE: DATA WORK.BINARY_VAR
+
+
+NOTE: There were 4 observations read from the data set WORK.NUNIQUE_VAR.
+NOTE: The data set WORK.BINARY_VAR has 2 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+132
+133        /* Saving Dataset */
+134
+135        data binary_encoded_data;
+136        	set train_data_2;
+137        run;
+NOTE: DATA WORK.BINARY_ENCODED_DATA
+
+
+NOTE: There were 30 observations read from the data set WORK.TRAIN_DATA_2.
+NOTE: The data set WORK.BINARY_ENCODED_DATA has 30 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+138
+139        /* Binary Encoding */
+140
+141        %macro calling_binary();
+142        	proc sql noprint;
+143        		select distinct(tablevar)
+144        		into:cat_var1-
+145        		from binary_var;
+146        		select count(distinct(tablevar))
+147        		into:max_itr
+148        		from binary_var;
+149        	quit;
+150        	data _null_;
+151        		%do i=1 %to &max_itr;
+152        			proc sql noprint;
+153        				select distinct(&&&cat_var&i) into:value1- from binary_encoded_data where &&&cat_var&i <>"";
+154        				select count(distinct(&&&cat_var&i)) into:mx from binary_encoded_data;
+155        			quit;
+156        			data binary_encoded_data;
+157        				set binary_encoded_data;
+158        				%do j=1 %to &mx;
+159        					if &&&cat_var&i="&&&value&j" then &&&cat_var&i=&j-1;
+160        				%end;
+161        			run;
+162        		%end;
+163        	run;
+164        %mend;
+165
+166        %calling_binary();
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: DATA _null_
+
+
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.BINARY_ENCODED_DATA
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+
+NOTE: There were 30 observations read from the data set WORK.BINARY_ENCODED_DATA.
+NOTE: The data set WORK.BINARY_ENCODED_DATA has 30 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+NOTE: DATA WORK.BINARY_ENCODED_DATA
+
+NOTE: Numeric values have been converted to character values at the places given by: (Line):(Column).
+
+NOTE: There were 30 observations read from the data set WORK.BINARY_ENCODED_DATA.
+NOTE: The data set WORK.BINARY_ENCODED_DATA has 30 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
